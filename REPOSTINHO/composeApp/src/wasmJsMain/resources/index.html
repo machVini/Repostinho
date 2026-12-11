@@ -161,6 +161,38 @@
         }
     </script>
 
+    <script type="application/javascript">
+        /*
+         * Faz o teclado abrir no iPhone com iOS 27.
+         *
+         * Ao tocar num campo, o Compose pede foco na hora e repete o pedido no quadro
+         * seguinte. Desde o iOS 27 só vale o último pedido, e o repetido já não conta como
+         * toque do morador: o campo fica marcado, mas o teclado não sobe. Aqui o pedido
+         * repetido, para um campo que já está em foco, é ignorado.
+         *
+         * É o que o próprio Compose passou a fazer na 1.12.2 (CMP-10825); ao atualizar para
+         * ela, este trecho pode sair. Só em iPhone e iPad, que são os que mudaram de regra —
+         * e iPad se apresenta como Mac, daí o teste do toque.
+         *
+         * Precisa vir antes do composeApp.js.
+         */
+        (() => {
+            const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+                (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+            if (!ios) return;
+
+            const focar = HTMLElement.prototype.focus;
+            HTMLElement.prototype.focus = function (...args) {
+                const campo = this instanceof HTMLInputElement ||
+                    this instanceof HTMLTextAreaElement;
+                // `getRootNode` e não `document`: o campo do Compose mora num shadow DOM, e
+                // de fora o `activeElement` seria o elemento que o hospeda.
+                if (campo && this.getRootNode().activeElement === this) return;
+                focar.apply(this, args);
+            };
+        })();
+    </script>
+
     <script type="application/javascript" src="composeApp.js"></script>
     <script type="application/javascript">
         /*
